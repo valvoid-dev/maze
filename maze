@@ -1,0 +1,177 @@
+#!/usr/bin/env php
+<?php
+/*
+ * Maze - PHP Router
+ * Copyright © Valvoid
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+use Valvoid\Box\Box;
+use Valvoid\Maze\Compiler\Compiler;
+
+try {
+    $options = getopt("h", ["help"]);
+
+    if ($options)
+        switch (array_key_first($options)) {
+            case 'help':
+            case 'h': showHelp(0);
+            default: showHelp();
+        }
+
+    // remove filename
+    array_shift($argv);
+    $argv = array_filter($argv, fn ($argument) =>
+
+        // flag options only for now
+        // drop all with dash
+        $argument[0] !== '-');
+
+    $arguments = [];
+    $command = array_shift($argv) ??
+        showHelp();
+
+    $prefixes = require __DIR__ . "/state/prefixes.php";
+
+    $root = dirname(__FILE__,
+
+        // extract from own relative path
+        substr_count($prefixes["Valvoid\\Maze"], '/'));
+
+    spl_autoload_register(function (string $loadable) use ($root, $prefixes)
+    {
+        foreach ($prefixes as $prefix => $path)
+            if (str_starts_with($loadable, $prefix)) {
+                $suffix = substr($loadable, strlen($prefix));
+                $suffix = str_replace('\\', '/', $suffix);
+                $file = "$root$path$suffix.php";
+
+                if (file_exists($file)) {
+                    require $file;
+                    break;
+                }
+            }
+    });
+
+    $compiler = (new Box)->get(Compiler::class);
+
+    switch ($command) {
+        case "cache":
+            $compiler->cache();
+            showConfig($compiler);
+            showRoutes($compiler, false);
+            break;
+
+        case "clear":
+            $compiler->clear();
+            break;
+
+        case "routes":
+            showRoutes($compiler);
+            break;
+
+        case "config":
+            showConfig($compiler);
+            break;
+
+        default: showHelp();
+    }
+
+} catch (Throwable $exception) {
+    echo $exception->getMessage();
+    showHelp();
+}
+
+/**
+ * Prints routes.
+ *
+ * @param Compiler $compiler Compiler.
+ */
+function showRoutes(Compiler $compiler, $header = true): void
+{
+    foreach ($compiler->getRoutes() as $method => $routes) {
+        if ($header) {
+            echo "\n\033[4;32m$method routes\033[0m";
+            $header = false;
+
+        } else echo "\n\n\033[4;32m$method routes\033[0m";
+
+        showRoute($routes, "", []);
+    }
+}
+
+/**
+ * Prints route.
+ *
+ * @param array $routes Structure.
+ * @param string $breadcrumb Path.
+ */
+function showRoute(array $routes, string $breadcrumb, array $parameters): void
+{
+    foreach ($routes as $key => $value) {
+        if ($key[0] == '/') {
+            showRoute($value, $breadcrumb . $key,
+                isset($value["regex"]) ?
+                    array_merge($parameters, [$key => $value["regex"]]) :
+                    $parameters
+            );
+
+        } elseif ($key != "regex") {
+            echo "\n" . ($breadcrumb ?: "(root)")  .
+                "  [" . implode(', ', $value) . "]";
+
+            foreach ($parameters as $parameter => $v) {
+                echo " \033[4m" . substr($parameter, 1) .
+                    "\033[0m$v";
+            }
+        }
+    }
+}
+
+/**
+ * Prints config.
+ *
+ * @param Compiler $compiler Compiler.
+ */
+function showConfig(Compiler $compiler): void
+{
+    echo "\n\033[4;32mdefault parameters\033[0m";
+
+    $config = $compiler->getConfig();
+
+    foreach ($config["parameters"] as $parameter => $argument)
+        echo "\n$parameter  $argument";
+}
+
+function showHelp(int $code = 1): void
+{
+    echo "\n\033[4;32musage\033[0m" .
+        "\nmaze [command]       Workload" .
+        "\nmaze [option]        Information" .
+
+        "\n\n\033[4;32mcommands\033[0m" .
+        "\ncache                Compile routes and configs" .
+        "\nclear                Delete cached routes and configs" .
+        "\nroutes               List all routes" .
+        "\nconfig               Show config" .
+
+        "\n\n\033[4;32mflag options\033[0m" .
+        "\n-h | --help          Show this information" .
+        "\n\n";
+
+    exit($code);
+}
