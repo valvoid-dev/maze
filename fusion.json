@@ -9,6 +9,7 @@
         "/routes": "extendable",
         "/state": "stateful"
     },
+    "license": "GPL-3.0-or-later",
     "environment": {
         "php": {
             "version": "8.2.0"
