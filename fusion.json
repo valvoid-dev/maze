@@ -2,7 +2,7 @@
     "name": "Maze",
     "description": "A PHP Router.",
     "id": "valvoid/maze",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "structure": {
         "/config": "extendable",
         "/dependencies": "valvoid.com/valvoid/box/2.0.0",
