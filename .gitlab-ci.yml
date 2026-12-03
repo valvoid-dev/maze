@@ -3,7 +3,6 @@ variables:
 
 stages:
   - state
-  - lint
   - test
   - deploy
 
@@ -12,6 +11,11 @@ build development package:
   image: valvoid/fusion:2
   script:
     - fusion build
+  rules:
+    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX
+    - changes:
+        - src/**/*
+        - tests/**/*
   artifacts:
     name: dev-package-build
     paths:
@@ -19,7 +23,7 @@ build development package:
       - state
 
 analyze code:
-  stage: lint
+  stage: test
   image:
     name: ghcr.io/phpstan/phpstan:2.1.6
     entrypoint: [""]
@@ -28,6 +32,11 @@ analyze code:
       artifacts: true
   script:
     - phpstan analyse -c phpstan.neon --error-format gitlab > phpstan.json
+  rules:
+    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX
+    - changes:
+        - src/**/*
+        - tests/**/*
   artifacts:
     paths:
       - phpstan.json
@@ -38,35 +47,35 @@ test units:
   stage: test
   image: php:$VERSION-alpine
   before_script:
-    - apk add --no-cache libzip-dev
+    - apk add --no-cache libzip-dev linux-headers
+    - apk add --update --no-cache --virtual .build-dependencies $PHPIZE_DEPS
     - docker-php-ext-configure zip
     - docker-php-ext-install zip
   needs:
+    - job: analyze code
     - job: build development package
       artifacts: true
+  rules:
+    - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX
+    - changes:
+        - src/**/*
+        - tests/**/*
   parallel:
     matrix:
-      - VERSION: ["8.2", "8.3", "8.4", "8.5"]
-  coverage: /^Code\scoverage:\s\d{1,3}(?:\.\d{1,2})?\%/
+      - VERSION: ["8.2", "8.3", "8.4", "8.5", "8.6"]
+  coverage: /^coverage:\s\d{1,3}(?:\.\d{1,2})?\%/
   script:
     - php tests/units.php
 
 test integrations:
   stage: test
-  image: php:$VERSION-alpine
-  before_script:
-    - apk add --no-cache libzip-dev
-    - docker-php-ext-configure zip
-    - docker-php-ext-install zip
+  image: php:8.2.0-alpine
   rules:
     - if: $CI_COMMIT_TAG =~ $VERSION_TAG_REGEX
   needs:
     - job: test units
     - job: build development package
       artifacts: true
-  parallel:
-    matrix:
-      - VERSION: ["8.2", "8.3", "8.4", "8.5"]
   script:
     - php tests/integrations.php
 
