@@ -11,3 +11,4 @@ CHANGELOG.md export-ignore
 CONTRIBUTING.md export-ignore
 .gitlab-ci.yml export-ignore
 phpstan.neon export-ignore
+fusion.dev.php export-ignore
