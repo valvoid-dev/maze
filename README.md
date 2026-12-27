@@ -5,9 +5,8 @@ controllers responsible for handling specific web app logic.
 
 ## Documentation
 
-The separated [documentation repository](https://gitlab.com/valvoid/maze/docs)
-also has the [user-friendly output](https://valvoid.com/registry/packages/99/maze-php-router/docs/prologue/maze) and contains information about the
-following key features:
+The separate [documentation repository](https://github.com/valvoid-dev/maze-docs)
+also has the [user-friendly output](https://valvoid.com/registry/packages/99/maze-php-router/docs/prologue/maze) and covers the following key features:
 
 ### Extendable Routes and Config
 
@@ -38,8 +37,7 @@ first match.
 
 ## Contribution
 
-Each merge request serves as confirmation to transfer ownership to the project
-and must meet the following criteria:
+Each merge request serves as confirmation of ownership transfer to the project and must meet the following criteria:
 
 - The code is your own intellectual property.
 - Neutral content. Free from political bias, for example.
